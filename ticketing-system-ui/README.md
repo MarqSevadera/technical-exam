@@ -1,17 +1,18 @@
-
 # Ticketing System UI
 
-A modern, responsive ticketing system built with React (JavaScript), Material-UI, and a Spring Boot backend. Features a calendar view with ticket categorization, priority management, and a clean minimalistic design. Supports Replit hosting.
+A modern, responsive ticketing system built with React (JavaScript), Material-UI, and a Spring Boot backend. Features a calendar view with ticket categorization, priority management, data grid for ticket listing, and a clean minimalistic design.
 
 ## Features
 
 ### 🗓️ Calendar View
+
 - Interactive calendar displaying tickets as events
 - Tickets grouped by categories (Work, Personal, Health, Finance, Education, Other)
 - Visual indicators for ticket priorities and completion status
 - Click on dates to create new tickets or view existing ones
 
 ### 📝 Ticket Management
+
 - Create, edit, and delete tickets
 - Set due dates and times with date/time picker
 - Categorize tickets with color-coded chips
@@ -19,90 +20,74 @@ A modern, responsive ticketing system built with React (JavaScript), Material-UI
 - Mark tickets as complete/incomplete
 
 ### 🎨 Material-UI Design
+
 - Clean, minimalistic interface
 - Responsive design that works on desktop and mobile
 - Material Design components and theming
 - Color-coded categories and priorities using chips
 - Smooth animations and transitions
 
-
 ### 🔧 Technical Features
-- **API Integration**: Robust API utility with retry logic and error handling
-- **Rate Limiting**: Handles API rate limits with exponential backoff
-- **Pagination Support**: Handles large ticket datasets efficiently
-- **Error Handling**: User-friendly error messages and notifications
-- **JavaScript**: Fully converted from TypeScript for easier deployment
 
+- **API Integration**: Robust API utility with retry logic and error handling
+- **Data Grid**: Advanced data grid component for ticket listing and management
+- **Pagination Support**: Handles large ticket datasets efficiently
+- **Filter Bar**: Advanced filtering capabilities by status, priority, and assignee
+- **Error Handling**: User-friendly error messages and notifications with snackbar alerts
+- **Confirmation Dialogs**: Safe deletion with confirmation prompts
+- **JavaScript**: Built with modern JavaScript and React hooks
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+ (for frontend)
-- Java 17+ and Maven (for backend)
+- Node.js 20+
 
+### Installation & Running
 
-### Installation & Running Locally
+1. **Install dependencies:**
 
-1. **Clone the repository**
-2. **Install frontend dependencies:**
-	```bash
-	npm install
-	```
-3. **Start the backend:**
-	```bash
-	cd ptm-backend
-	mvn spring-boot:run
-	```
-	The backend will run on `http://localhost:8080`.
-4. **Start the frontend:**
-	```bash
-	npm run dev
-	```
-	The frontend will run on `http://localhost:3000`.
+   ```bash
+   npm install
+   ```
 
-### Hosting on Replit
+2. **Start the development server:**
+   ```bash
+   npm run dev
+   ```
+   The application will run on `http://localhost:3000`.
 
-1. Upload the project to Replit.
-2. In `vite.config.js`, ensure:
-	```js
-	server: {
-	  host: '0.0.0.0',
-	  port: 3000,
-	  proxy: {
-		 '/api': 'http://localhost:8080',
-	  },
-	}
-	```
-3. In `ptm-backend/src/main/resources/application.properties`:
-	```
-	server.port=8080
-	server.address=0.0.0.0
-	```
-4. Create a `.replit` file in the root:
-	```
-	run = "cd src && npm install && npm run start"
-	```
-	(Or use a Bash script to run both frontend and backend if needed.)
-5. Open the webview on port 3000.
-
+> **Note:** This frontend requires the ticketing-system backend to be running on `http://localhost:8080` for full functionality.
 
 ## Project Structure
 
 ```
 ticketing-system-ui/
-├── ptm-backend/           # Spring Boot backend
-├── src/                   # React frontend (JavaScript)
-│   ├── components/
-│   ├── hooks/
-│   ├── utils/
-│   └── ...
+├── src/                   # Source files (JavaScript)
+│   ├── components/        # React components
+│   │   ├── TicketManager.jsx      # Main ticket management component
+│   │   ├── TicketForm.jsx         # Ticket creation/editing form
+│   │   ├── TicketFormDialog.jsx   # Modal dialog for ticket forms
+│   │   ├── TicketCalendar.jsx     # Calendar view component
+│   │   ├── TicketDataGrid.jsx     # Data grid for ticket listing
+│   │   └── ui/                    # UI utility components
+│   │       ├── FilterBar.jsx      # Filtering controls
+│   │       ├── ConfirmDialog.jsx  # Confirmation dialogs
+│   │       ├── Loading.jsx        # Loading spinner
+│   │       ├── NoTicketsPlaceholder.jsx
+│   │       └── SnackbarAlert.jsx  # Toast notifications
+│   ├── hooks/             # Custom React hooks
+│   │   ├── useTickets.js  # Ticket data management hook
+│   │   └── useTasks.js    # Task-related functionality
+│   └── utils/             # Utility functions
+│       ├── api.js         # API communication utilities
+│       ├── theme.js       # Material-UI theme configuration
+│       └── priorityColors.js # Priority color mappings
 ├── index.html
 ├── package.json
 ├── vite.config.js
-└── ...
+└── eslint.config.js
 ```
-
 
 ## Technologies Used
 
@@ -110,15 +95,12 @@ ticketing-system-ui/
 - **JavaScript** - Main language
 - **Vite** - Build tool and development server
 - **Material-UI** - UI components and theming
-- **Spring Boot** - Java backend
 - **ESLint** - Code linting
 - **CSS3** - Styling
 
-
 ## Available Scripts
 
-- `npm run dev` - Start frontend development server
-- `npm run build` - Build frontend for production
-- `npm run preview` - Preview frontend production build
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint
-- `mvn spring-boot:run` (in `ptm-backend/`) - Start backend server

@@ -67,7 +67,7 @@ A modern, responsive personal task manager frontend built with React (JavaScript
    npm run dev
    ```
 
-   The application will run on `http://localhost:5173` (Vite default port).
+   The application will run on `http://localhost:3000` (Vite default port).
 
 ### Backend Configuration
 
@@ -94,15 +94,6 @@ The frontend is configured to connect to a backend API at `http://localhost:8080
    ```bash
    npm run preview
    ```
-
-### Deployment Options
-
-The built application can be deployed to any static hosting service:
-
-- **Vercel**: `npm i -g vercel && vercel`
-- **Netlify**: Drag and drop the `dist` folder or use Netlify CLI
-- **GitHub Pages**: Use GitHub Actions or manually upload `dist` folder
-- **Firebase Hosting**: `firebase deploy`
 
 ## Project Structure
 
