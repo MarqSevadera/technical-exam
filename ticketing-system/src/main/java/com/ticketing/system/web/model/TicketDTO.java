@@ -2,6 +2,7 @@ package com.ticketing.system.web.model;
 
 import lombok.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import jakarta.validation.constraints.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.ticketing.system.repository.model.Status;
@@ -25,7 +26,7 @@ public class TicketDTO implements Comparable<TicketDTO> {
     @NotNull(message = "Customer ID is required")
     private Long customerId;
 
-    @Schema(description = "Status of the ticket", example = "OPEN", accessMode = Schema.AccessMode.READ_ONLY)
+    @Schema(description = "Status of the ticket", example = "OPEN")
     @NotNull(groups = Update.class, message = "Status is required")
     private Status status;
 
@@ -40,6 +41,9 @@ public class TicketDTO implements Comparable<TicketDTO> {
 
     @Schema(description = "Agent ID assigned to the ticket", example = "Agent-Thread-12", accessMode = Schema.AccessMode.READ_ONLY)
     private String agentId;
+
+    @Schema(description = "Date and time when the ticket was completed", example = "2025-10-03T14:30:00", accessMode = Schema.AccessMode.READ_ONLY)
+    private LocalDateTime completedAt;
 
     @Override
     public int compareTo(TicketDTO other) {

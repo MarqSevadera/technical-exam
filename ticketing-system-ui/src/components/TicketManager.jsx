@@ -1,18 +1,23 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { Container, Typography, Fab, Box } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { useForm } from "react-hook-form";
+import FilterBar from "./ui/FilterBar";
+import Loading from "./ui/Loading";
+import ConfirmDialog from "./ui/ConfirmDialog";
+import SnackbarAlert from "./ui/SnackbarAlert";
+import TicketFormDialog from "./TicketFormDialog";
+import TicketDataGrid from "./TicketDataGrid";
 import {
-  CircularProgress, Container, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination, Typography, Fab, Checkbox, Box
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import { useForm } from 'react-hook-form';
-import FilterBar from './ui/FilterBar';
-import TicketFormDialog from './TicketFormDialog';
-import { useGetTickets, useCreateTicket, useDeleteTicket, useUpdateTicket } from '../hooks/useTickets';
-import TicketCalendar from './TicketCalendar';
-import { ThemeProvider } from '@mui/material/styles';
-import theme from '../utils/theme';
-
+  useGetTickets,
+  useCreateTicket,
+  useDeleteTicket,
+  useUpdateTicket,
+} from "../hooks/useTickets";
+import TicketCalendar from "./TicketCalendar";
+import { ThemeProvider } from "@mui/material/styles";
+import theme from "../utils/theme";
+import api from "../utils/api";
 
 function getTodayISO() {
   const today = new Date();
@@ -24,18 +29,26 @@ function getLastDayOfMonthISO() {
   return lastDay.toISOString().slice(0, 10);
 }
 
-
 function TicketManager() {
   const [editId, setEditId] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [sortBy, setSortBy] = useState('priority');
+  const [sortBy, setSortBy] = useState("priority");
+  const [sortOrder, setSortOrder] = useState("asc");
   const [startDate, setStartDate] = useState(getTodayISO());
   const [endDate, setEndDate] = useState(getLastDayOfMonthISO());
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [ticketToDelete, setTicketToDelete] = useState(null);
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "info",
+  });
 
   const { data, isLoading, error } = useGetTickets({
     sortBy,
+    order: sortOrder,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
     page, // Backend is 0-based
@@ -53,16 +66,53 @@ function TicketManager() {
     setValue,
   } = useForm({
     defaultValues: {
-      issue: '',
-      dueDate: '',
-      priority: '',
+      issue: "",
+      customerId: "",
+      dueDate: "",
+      priority: "",
+      status: "OPEN",
     },
   });
 
-  const onSubmit = values => {
+  // Set up API feedback listener
+  useEffect(() => {
+    const handleApiFeedback = (message) => {
+      setSnackbar({ open: true, message, severity: "info" });
+    };
+
+    api.onApiFeedback(handleApiFeedback);
+  }, []);
+
+  // Snackbar helper functions
+  const showSnackbar = (message, severity = "success") => {
+    setSnackbar({ open: true, message, severity });
+  };
+
+  const closeSnackbar = () => {
+    setSnackbar((prev) => ({ ...prev, open: false }));
+  };
+
+  const handleSortChange = (sortModel) => {
+    if (sortModel.length > 0) {
+      const { field, sort } = sortModel[0];
+      setSortBy(field);
+      setSortOrder(sort);
+      setPage(0); // Reset to first page when sorting changes
+    } else {
+      // No sorting applied, use default
+      setSortBy("priority");
+      setSortOrder("asc");
+      setPage(0);
+    }
+  };
+
+  const onSubmit = (values) => {
     const submitValues = {
-      ...values,
-      priority: values.priority === '' ? undefined : Number(values.priority),
+      issue: values.issue,
+      customerId: Number(values.customerId),
+      status: editId ? values.status : "OPEN", // Use form status for updates, OPEN for new tickets
+      dueDate: values.dueDate,
+      priority: Number(values.priority),
     };
     if (editId) {
       updateTicket.mutate(
@@ -75,6 +125,11 @@ function TicketManager() {
             setEditId(null);
             setShowForm(false);
             reset();
+            showSnackbar("Ticket updated successfully!", "success");
+          },
+          onError: (error) => {
+            console.error("Update failed:", error);
+            showSnackbar("Failed to update ticket. Please try again.", "error");
           },
         }
       );
@@ -83,38 +138,93 @@ function TicketManager() {
         onSuccess: () => {
           setShowForm(false);
           reset();
+          showSnackbar("Ticket created successfully!", "success");
+        },
+        onError: (error) => {
+          console.error("Create failed:", error);
+          showSnackbar("Failed to create ticket. Please try again.", "error");
         },
       });
     }
   };
 
-  const handleEdit = ticket => {
+  const handleEdit = (ticket) => {
     setEditId(ticket.id);
-    setValue('issue', ticket.issue);
-    setValue('dueDate', ticket.dueDate ? ticket.dueDate.slice(0, 10) : '');
-    setValue('priority', ticket.priority);
+    setValue("issue", ticket.issue);
+    setValue("customerId", ticket.customerId);
+    setValue("status", ticket.status);
+    setValue("dueDate", ticket.dueDate ? ticket.dueDate.slice(0, 10) : "");
+    setValue("priority", ticket.priority);
     setShowForm(true);
   };
 
-  const handleToggleComplete = ticket => {
-    let priority = Number(ticket.priority);
-    if (!priority || isNaN(priority) || priority < 1) priority = 1;
-      updateTicket.mutate({
+  const handleToggleComplete = (ticket) => {
+    const isResolved = ticket.status === "RESOLVED";
+    const newStatus = isResolved ? "OPEN" : "RESOLVED";
+
+    updateTicket.mutate(
+      {
         id: ticket.id,
         issue: ticket.issue,
+        customerId: ticket.customerId,
+        status: newStatus,
         dueDate: ticket.dueDate,
-        priority,
+        priority: Number(ticket.priority),
+      },
+      {
+        onSuccess: () => {
+          const action =
+            newStatus === "RESOLVED" ? "marked as resolved" : "reopened";
+          showSnackbar(`Ticket ${action} successfully!`, "success");
+        },
+        onError: (error) => {
+          console.error("Status update failed:", error);
+          showSnackbar(
+            "Failed to update ticket status. Please try again.",
+            "error"
+          );
+        },
+      }
+    );
+  };
+
+  const handleDelete = (id) => {
+    const ticket = filteredTickets.find((t) => t.id === id);
+    setTicketToDelete(ticket);
+    setDeleteConfirmOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (ticketToDelete) {
+      deleteTicket.mutate(ticketToDelete.id, {
+        onSuccess: () => {
+          setDeleteConfirmOpen(false);
+          setTicketToDelete(null);
+          showSnackbar("Ticket deleted successfully!", "success");
+        },
+        onError: (error) => {
+          console.error("Delete failed:", error);
+          setDeleteConfirmOpen(false);
+          setTicketToDelete(null);
+          showSnackbar("Failed to delete ticket. Please try again.", "error");
+        },
       });
+    }
   };
 
-  const handleDelete = id => {
-    deleteTicket.mutate(id);
+  const cancelDelete = () => {
+    setDeleteConfirmOpen(false);
+    setTicketToDelete(null);
   };
 
-  const filteredTickets = useMemo(() => (data && data.data ? data.data : []), [data]);
+  const filteredTickets = useMemo(
+    () => (data && data.data ? data.data : []),
+    [data]
+  );
 
   // Use totalPages from API response to control pagination
-  const totalPages = data && typeof data.totalPages === 'number' ? data.totalPages : 1;
+  const totalPages =
+    data && typeof data.totalPages === "number" ? data.totalPages : 1;
   const totalCount = totalPages * rowsPerPage;
 
   // Workaround for react-big-calendar v1.19.4: prevent both add and edit dialogs from opening
@@ -129,14 +239,16 @@ function TicketManager() {
         <Fab
           color="primary"
           aria-label="add"
-          sx={{ position: 'fixed', bottom: 32, right: 32, zIndex: 1000 }}
+          sx={{ position: "fixed", bottom: 32, right: 32, zIndex: 1000 }}
           onClick={() => {
             setShowForm(true);
             setEditId(null);
             reset({
-              issue: '',
+              issue: "",
+              customerId: "",
               dueDate: getTodayISO(),
-              priority: '',
+              priority: "",
+              status: "OPEN",
             });
           }}
         >
@@ -155,123 +267,66 @@ function TicketManager() {
           editId={editId}
           onComplete={() => {
             const values = control._formValues;
-        updateTicket.mutate({
-          id: editId,
-          ...values,
-          completed: true,
-        }, {
-          onSuccess: () => {
-            setEditId(null);
-            setShowForm(false);
-            reset();
-          },
-        });
+            updateTicket.mutate(
+              {
+                id: editId,
+                ...values,
+                status: "RESOLVED",
+              },
+              {
+                onSuccess: () => {
+                  setEditId(null);
+                  setShowForm(false);
+                  reset();
+                },
+              }
+            );
           }}
         />
         <Box sx={{ mt: 2 }}>
           <FilterBar
-            sortBy={sortBy}
-            setSortBy={setSortBy}
             startDate={startDate}
             setStartDate={setStartDate}
             endDate={endDate}
             setEndDate={setEndDate}
             onClear={() => {
-              setSortBy('priority');
-              setStartDate('');
-              setEndDate('');
+              setStartDate("");
+              setEndDate("");
             }}
           />
-          {/* Ticket Table */}
-          <TableContainer component={Paper}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Complete</TableCell>
-                  <TableCell>Issue</TableCell>
-                  <TableCell>Due Date</TableCell>
-                  <TableCell>Priority</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <CircularProgress />
-                    </TableCell>
-                  </TableRow>
-                ) : error ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <Typography color="error">Failed to load tickets</Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : filteredTickets && filteredTickets.length > 0 ? (
-                  filteredTickets.map(ticket => (
-                    <TableRow key={ticket.id} hover style={{ cursor: 'pointer' }} onClick={e => {
-                      if (
-                        (e.target.closest('button')) ||
-                        (e.target.closest('input[type="checkbox"]'))
-                      )
-                        return;
-                      handleEdit(ticket);
-                    }}>
-                      <TableCell>
-                        <Checkbox checked={!!ticket.status} onChange={() => handleToggleComplete(ticket)} color="success" />
-                      </TableCell>
-                      <TableCell>
-                        <span style={ticket.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{ticket.issue}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span style={ticket.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{ticket.dueDate ? ticket.dueDate.slice(0, 10) : ''}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span style={ticket.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{ticket.priority}</span>
-                      </TableCell>
-                      <TableCell align="right">
-                        <IconButton onClick={() => handleEdit(ticket)} color="primary">
-                          <EditIcon />
-                        </IconButton>
-                        <IconButton onClick={() => handleDelete(ticket.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <Typography>No tickets found.</Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <TablePagination
-              component="div"
-              count={totalCount}
+          {/* Ticket DataGrid */}
+          {isLoading ? (
+            <Loading />
+          ) : error ? (
+            <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+              <Typography color="error">Failed to load tickets</Typography>
+            </Box>
+          ) : (
+            <TicketDataGrid
+              tickets={filteredTickets || []}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
               page={page}
-              onPageChange={(e, newPage) => {
-                if (newPage < totalPages) setPage(newPage);
-              }}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={e => {
-                setRowsPerPage(parseInt(e.target.value, 10));
+              pageSize={rowsPerPage}
+              onPageChange={setPage}
+              onPageSizeChange={(newPageSize) => {
+                setRowsPerPage(newPageSize);
                 setPage(0);
               }}
-              rowsPerPageOptions={[5, 10, 25, 50]}
-              nextIconButtonProps={{ disabled: page >= totalPages - 1 }}
+              totalCount={totalCount}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
             />
-          </TableContainer>
+          )}
           <Box sx={{ mt: 3 }}>
             <TicketCalendar
               tickets={filteredTickets}
-              onEventClick={ticket => {
+              onEventClick={(ticket) => {
                 eventClickedRef.current = true;
                 handleEdit(ticket);
               }}
-              onDateClick={date => {
+              onDateClick={(date) => {
                 if (eventClickedRef.current) {
                   eventClickedRef.current = false;
                   return;
@@ -281,20 +336,51 @@ function TicketManager() {
                 const clicked = new Date(date.getTime());
                 clicked.setHours(0, 0, 0, 0);
                 if (clicked.getTime() < today.getTime()) return;
-                const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+                const localDate = new Date(
+                  date.getTime() - date.getTimezoneOffset() * 60000
+                )
                   .toISOString()
                   .slice(0, 10);
                 setShowForm(true);
                 setEditId(null);
                 reset({
-                  issue: '',
+                  issue: "",
+                  customerId: "",
                   dueDate: localDate,
-                  priority: '',
+                  priority: "",
+                  status: "OPEN",
                 });
               }}
             />
           </Box>
         </Box>
+
+        {/* Delete Confirmation Dialog */}
+        <ConfirmDialog
+          open={deleteConfirmOpen}
+          onClose={cancelDelete}
+          onConfirm={confirmDelete}
+          title="Confirm Delete"
+          message="Are you sure you want to delete this ticket? This action cannot be undone."
+        >
+          {ticketToDelete && (
+            <Box sx={{ p: 1, bgcolor: "grey.100", borderRadius: 1 }}>
+              <strong>Issue:</strong> {ticketToDelete.issue}
+              <br />
+              <strong>Customer ID:</strong> {ticketToDelete.customerId}
+              <br />
+              <strong>Priority:</strong> {ticketToDelete.priority}
+            </Box>
+          )}
+        </ConfirmDialog>
+
+        {/* Snackbar for feedback messages */}
+        <SnackbarAlert
+          open={snackbar.open}
+          onClose={closeSnackbar}
+          severity={snackbar.severity}
+          message={snackbar.message}
+        />
       </Container>
     </ThemeProvider>
   );

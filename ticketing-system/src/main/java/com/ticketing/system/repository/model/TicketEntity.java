@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -21,4 +22,5 @@ public class TicketEntity {
     private Status status;
     private LocalDate dueDate;
     private int priority; // 1-5
+    private LocalDateTime completedAt;
 }

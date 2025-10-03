@@ -69,17 +69,23 @@ export async function getTicket(id) {
 
 // Create a new ticket
 export async function createTicket(ticket) {
-  return requestWithRetry(() => axios.post(`${API_BASE_URL}/tickets`, ticket));
+  const result = await requestWithRetry(() => axios.post(`${API_BASE_URL}/tickets`, ticket));
+  emitFeedback('Creating ticket...');
+  return result;
 }
 
 // Update a ticket by ID (flat object, not wrapped)
 export async function updateTicket(id, updates) {
-  return requestWithRetry(() => axios.put(`${API_BASE_URL}/tickets/${id}`, { ...updates }));
+  const result = await requestWithRetry(() => axios.put(`${API_BASE_URL}/tickets/${id}`, { ...updates }));
+  emitFeedback('Updating ticket...');
+  return result;
 }
 
 
 export async function deleteTicket(id) {
-  return requestWithRetry(() => axios.delete(`${API_BASE_URL}/tickets/${id}`));
+  const result = await requestWithRetry(() => axios.delete(`${API_BASE_URL}/tickets/${id}`));
+  emitFeedback('Deleting ticket...');
+  return result;
 }
 
 
