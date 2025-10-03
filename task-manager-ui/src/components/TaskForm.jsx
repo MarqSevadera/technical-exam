@@ -133,7 +133,7 @@ function TaskForm({ control, errors, handleSubmit, editId, onCancel }) {
           />
           <Button
             type="submit"
-            variant="contained"
+            variant="outlined"
             color="primary"
             sx={{ alignSelf: "center", minWidth: 120 }}
           >
