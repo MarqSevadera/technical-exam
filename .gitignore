@@ -23,6 +23,8 @@ Thumbs.db
 
 # Others
 .env
+.vscode
 
 */.idea/*
 **/target/**
+
