@@ -90,7 +90,8 @@ An advanced ticketing system for customer support and issue tracking.
 
    ```bash
    cd task-manager
-   mvn spring-boot:run
+   ./mvnw install
+   ./mvnw spring-boot:run
    ```
 
    Backend runs on `http://localhost:8080`
@@ -109,7 +110,8 @@ An advanced ticketing system for customer support and issue tracking.
 
    ```bash
    cd ticketing-system
-   mvn spring-boot:run
+   ./mvnw install
+   ./mvnw spring-boot:run
    ```
 
    Backend runs on `http://localhost:8080`
