@@ -1,0 +1,8 @@
+/* Remove default blue background from react-big-calendar events */
+.rbc-event,
+.rbc-day-slot .rbc-background-event {
+  background-color: transparent !important;
+  border: none !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
