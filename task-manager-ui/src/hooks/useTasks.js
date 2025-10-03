@@ -27,7 +27,13 @@ export function useCreateTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: newTask => api.createTask(newTask),
-    onSuccess: () => queryClient.invalidateQueries(['tasks']),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['tasks']);
+      // Additional success feedback is handled by the API
+    },
+    onError: () => {
+      // Error feedback is handled by the API
+    },
   });
 }
 
@@ -36,7 +42,13 @@ export function useUpdateTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...updates }) => api.updateTask(id, updates),
-    onSuccess: () => queryClient.invalidateQueries(['tasks']),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['tasks']);
+      // Additional success feedback is handled by the API
+    },
+    onError: () => {
+      // Error feedback is handled by the API
+    },
   });
 }
 
@@ -45,7 +57,13 @@ export function useDeleteTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: id => api.deleteTask(id),
-    onSuccess: () => queryClient.invalidateQueries(['tasks']),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['tasks']);
+      // Additional success feedback is handled by the API
+    },
+    onError: () => {
+      // Error feedback is handled by the API
+    },
   });
 }
 

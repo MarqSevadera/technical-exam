@@ -1,9 +1,8 @@
 export { default as TaskManager } from './TaskManager';
 export { default as TaskForm } from './TaskForm';
 export { default as TaskFormDialog } from './TaskFormDialog';
-export { default as TaskCalendar } from './TaskCalendar';
 export { default as TaskTable } from './TaskTable';
-export { default as TaskList } from './TaskList';
+export { default as TaskCalendar } from './TaskCalendar';
 export { default as FilterBar } from './ui/FilterBar';
 export { default as CategoryChips } from './ui/CategoryChips';
 export { default as SnackbarAlert } from './ui/SnackbarAlert';

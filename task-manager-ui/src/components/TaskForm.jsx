@@ -1,33 +1,47 @@
-
-import React from 'react';
-import { Box, Button, TextField, MenuItem, Select, InputLabel, FormControl } from '@mui/material';
-import { Controller } from 'react-hook-form';
+import React from "react";
+import {
+  Box,
+  Button,
+  TextField,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
+} from "@mui/material";
+import { Controller } from "react-hook-form";
 
 export const CATEGORY_OPTIONS = [
-  { label: 'Work', value: 'Work', color: 'primary' },
-  { label: 'Personal', value: 'Personal', color: 'secondary' },
-  { label: 'Health', value: 'Health', color: 'success' },
-  { label: 'Finance', value: 'Finance', color: 'warning' },
-  { label: 'Other', value: 'Other', color: 'default' },
+  { label: "Work", value: "Work", color: "primary" },
+  { label: "Personal", value: "Personal", color: "secondary" },
+  { label: "Health", value: "Health", color: "success" },
+  { label: "Finance", value: "Finance", color: "warning" },
+  { label: "Other", value: "Other", color: "default" },
 ];
 
 export const PRIORITY_OPTIONS = [
-  { label: '1 (Highest)', value: 1 },
-  { label: '2', value: 2 },
-  { label: '3', value: 3 },
-  { label: '4', value: 4 },
-  { label: '5 (Lowest)', value: 5 },
+  { label: "1 (Highest)", value: 1 },
+  { label: "2", value: 2 },
+  { label: "3", value: 3 },
+  { label: "4", value: 4 },
+  { label: "5 (Lowest)", value: 5 },
 ];
 
 function TaskForm({ control, errors, handleSubmit, editId, onCancel }) {
   return (
     <Box component="form" onSubmit={handleSubmit} mb={4}>
-      <Box sx={{ p: { xs: 1, sm: 2 }, background: 'none', boxShadow: 'none', border: 'none' }}>
+      <Box
+        sx={{
+          p: { xs: 1, sm: 2 },
+          background: "none",
+          boxShadow: "none",
+          border: "none",
+        }}
+      >
         <Box display="flex" flexDirection="column" gap={4}>
           <Controller
             name="title"
             control={control}
-            rules={{ required: 'Title is required' }}
+            rules={{ required: "Title is required" }}
             render={({ field }) => (
               <TextField
                 {...field}
@@ -56,7 +70,7 @@ function TaskForm({ control, errors, handleSubmit, editId, onCancel }) {
           <Controller
             name="dueDate"
             control={control}
-            rules={{ required: 'Due date is required' }}
+            rules={{ required: "Due date is required" }}
             render={({ field }) => (
               <TextField
                 {...field}
@@ -72,19 +86,25 @@ function TaskForm({ control, errors, handleSubmit, editId, onCancel }) {
           <Controller
             name="priority"
             control={control}
-            rules={{ required: 'Priority is required' }}
+            rules={{ required: "Priority is required" }}
             render={({ field }) => (
-              <FormControl sx={{ minWidth: 120 }} error={!!errors.priority} required>
+              <FormControl
+                sx={{ minWidth: 120 }}
+                error={!!errors.priority}
+                required
+              >
                 <InputLabel id="priority-label">Priority</InputLabel>
                 <Select
                   {...field}
                   labelId="priority-label"
                   label="Priority"
-                  value={field.value === '' ? '' : Number(field.value)}
-                  onChange={e => field.onChange(Number(e.target.value))}
+                  value={field.value === "" ? "" : Number(field.value)}
+                  onChange={(e) => field.onChange(Number(e.target.value))}
                 >
-                  {PRIORITY_OPTIONS.map(opt => (
-                    <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+                  {PRIORITY_OPTIONS.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -93,35 +113,32 @@ function TaskForm({ control, errors, handleSubmit, editId, onCancel }) {
           <Controller
             name="category"
             control={control}
-            rules={{ required: 'Category is required' }}
+            rules={{ required: "Category is required" }}
             render={({ field }) => (
-              <FormControl sx={{ minWidth: 120 }} error={!!errors.category} required>
+              <FormControl
+                sx={{ minWidth: 120 }}
+                error={!!errors.category}
+                required
+              >
                 <InputLabel id="category-label">Category</InputLabel>
-                <Select
-                  {...field}
-                  labelId="category-label"
-                  label="Category"
-                >
-                  {CATEGORY_OPTIONS.map(opt => (
-                    <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+                <Select {...field} labelId="category-label" label="Category">
+                  {CATEGORY_OPTIONS.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </MenuItem>
                   ))}
                 </Select>
               </FormControl>
             )}
           />
-          <Button type="submit" variant="contained" color="primary" sx={{ alignSelf: 'center', minWidth: 120 }}>
-            {editId ? 'Update' : 'Add'} Task
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            sx={{ alignSelf: "center", minWidth: 120 }}
+          >
+            {editId ? "Update" : "Add"} Task
           </Button>
-          {editId && (
-            <Button
-              variant="outlined"
-              color="secondary"
-              sx={{ alignSelf: 'center' }}
-              onClick={onCancel}
-            >
-              Cancel
-            </Button>
-          )}
         </Box>
       </Box>
     </Box>

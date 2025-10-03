@@ -1,19 +1,19 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { Container, Typography, Fab, Box } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { useForm } from "react-hook-form";
+import FilterBar from "./ui/FilterBar";
+import TaskTable from "./TaskTable";
+import TaskFormDialog from "./TaskFormDialog";
+import SnackbarAlert from "./ui/SnackbarAlert";
 import {
-  CircularProgress, Container, IconButton, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TablePagination, Typography, Fab, Checkbox, Box
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import { useForm } from 'react-hook-form';
-import CategoryChips from './ui/CategoryChips';
-import FilterBar from './ui/FilterBar';
-import TaskFormDialog from './TaskFormDialog';
-import { useGetTasks, useCreateTask, useDeleteTask, useUpdateTask } from '../hooks/useTasks';
-import TaskCalendar from './TaskCalendar';
-import { ThemeProvider } from '@mui/material/styles';
-import theme from '../utils/theme';
-
+  useGetTasks,
+  useCreateTask,
+  useDeleteTask,
+  useUpdateTask,
+} from "../hooks/useTasks";
+import TaskCalendar from "./TaskCalendar";
+import api from "../utils/api";
 
 function getTodayISO() {
   const today = new Date();
@@ -25,15 +25,21 @@ function getLastDayOfMonthISO() {
   return lastDay.toISOString().slice(0, 10);
 }
 
-
 function TaskManager() {
   const [editId, setEditId] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [sortBy, setSortBy] = useState('priority');
+  const [sortBy, setSortBy] = useState("priority");
   const [startDate, setStartDate] = useState(getTodayISO());
   const [endDate, setEndDate] = useState(getLastDayOfMonthISO());
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
+
+  // Snackbar state for API feedback
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success",
+  });
 
   const { data, isLoading, error } = useGetTasks({
     sortBy,
@@ -46,6 +52,36 @@ function TaskManager() {
   const deleteTask = useDeleteTask();
   const updateTask = useUpdateTask();
 
+  // Listen for API feedback messages
+  useEffect(() => {
+    const handleApiFeedback = (feedback) => {
+      if (typeof feedback === "string") {
+        // Handle legacy string messages
+        setSnackbar({
+          open: true,
+          message: feedback,
+          severity: "info",
+        });
+      } else if (feedback && feedback.type && feedback.message) {
+        // Handle structured feedback
+        setSnackbar({
+          open: true,
+          message: feedback.message,
+          severity: feedback.type,
+        });
+      }
+    };
+
+    const unsubscribe = api.onApiFeedback(handleApiFeedback);
+
+    // Cleanup listener on component unmount
+    return unsubscribe;
+  }, []);
+
+  const handleCloseSnackbar = () => {
+    setSnackbar((prev) => ({ ...prev, open: false }));
+  };
+
   const {
     handleSubmit,
     control,
@@ -54,18 +90,18 @@ function TaskManager() {
     setValue,
   } = useForm({
     defaultValues: {
-      title: '',
-      description: '',
-      dueDate: '',
-      priority: '',
-      category: '',
+      title: "",
+      description: "",
+      dueDate: "",
+      priority: "",
+      category: "",
     },
   });
 
-  const onSubmit = values => {
+  const onSubmit = (values) => {
     const submitValues = {
       ...values,
-      priority: values.priority === '' ? undefined : Number(values.priority),
+      priority: values.priority === "" ? undefined : Number(values.priority),
     };
     if (editId) {
       updateTask.mutate(
@@ -91,234 +127,246 @@ function TaskManager() {
     }
   };
 
-  const handleEdit = task => {
+  const handleEdit = (task) => {
     setEditId(task.id);
-    setValue('title', task.title);
-    setValue('description', task.description);
-    setValue('dueDate', task.dueDate ? task.dueDate.slice(0, 10) : '');
-    setValue('priority', task.priority);
-    setValue('category', task.category);
-    setValue('completed', task.completed);
+    setValue("title", task.title);
+    setValue("description", task.description);
+    setValue("dueDate", task.dueDate ? task.dueDate.slice(0, 10) : "");
+    setValue("priority", task.priority);
+    setValue("category", task.category);
+    setValue("completed", task.completed);
     setShowForm(true);
   };
 
-  const handleToggleComplete = task => {
+  const handleToggleComplete = (task) => {
     // Ensure all required fields are present, including category and valid priority
     let priority = Number(task.priority);
     if (!priority || isNaN(priority) || priority < 1) priority = 1;
-      updateTask.mutate({
-        id: task.id,
-        title: task.title,
-        description: task.description,
-        dueDate: task.dueDate,
-        priority,
-        category: task.category,
-        completed: !task.completed,
-      });
+    updateTask.mutate({
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      dueDate: task.dueDate,
+      priority,
+      category: task.category,
+      completed: !task.completed,
+    });
   };
 
-  const handleDelete = id => {
+  const handleDelete = (id) => {
     deleteTask.mutate(id);
   };
 
-  const filteredTasks = useMemo(() => (data && data.data ? data.data : []), [data]);
+  const filteredTasks = useMemo(
+    () => (data && data.data ? data.data : []),
+    [data]
+  );
 
   // Use totalPages from API response to control pagination
-  const totalPages = data && typeof data.totalPages === 'number' ? data.totalPages : 1;
+  const totalPages =
+    data && typeof data.totalPages === "number" ? data.totalPages : 1;
   const totalCount = totalPages * rowsPerPage;
 
   // Workaround for react-big-calendar v1.19.4: prevent both add and edit dialogs from opening
   const eventClickedRef = useRef(false);
 
   return (
-    <ThemeProvider theme={theme}>
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Typography variant="h4" gutterBottom align="center">
-          Personal Task Manager
-        </Typography>
-        <Fab
-          color="primary"
-          aria-label="add"
-          sx={{ position: 'fixed', bottom: 32, right: 32, zIndex: 1000 }}
-          onClick={() => {
-            setShowForm(true);
-            setEditId(null);
-            reset({
-              title: '',
-              description: '',
-              dueDate: getToday(),
-              priority: '',
-              category: '',
-            });
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box
+        sx={{
+          textAlign: "center",
+          mb: 4,
+          background: "linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)",
+          borderRadius: 3,
+          p: 4,
+          color: "white",
+          position: "relative",
+          overflow: "hidden",
+          "&::before": {
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background:
+              "radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%), radial-gradient(circle at 80% 50%, rgba(255,255,255,0.1) 0%, transparent 50%)",
+            pointerEvents: "none",
+          },
+        }}
+      >
+        <Typography
+          variant="h3"
+          component="h1"
+          sx={{
+            fontWeight: 700,
+            mb: 1,
+            textShadow: "0 2px 4px rgba(0,0,0,0.3)",
+            position: "relative",
+            zIndex: 1,
           }}
         >
-          <AddIcon />
-        </Fab>
-        <TaskFormDialog
-          open={showForm || editId !== null}
-          onClose={() => {
-            setEditId(null);
-            setShowForm(false);
-            reset();
+          Personal Task Manager
+        </Typography>
+        <Typography
+          variant="h6"
+          sx={{
+            opacity: 0.9,
+            position: "relative",
+            zIndex: 1,
           }}
-          control={control}
-          errors={errors}
-          handleSubmit={handleSubmit(onSubmit)}
-          editId={editId}
-          onComplete={() => {
-            // Mark as complete and update, using current form values as-is
-            const values = control._formValues;
-        updateTask.mutate({
-          id: editId,
-          ...values,
-          completed: true,
-        }, {
-          onSuccess: () => {
-            setEditId(null);
-            setShowForm(false);
-            reset();
+        >
+          Stay organized and boost your productivity
+        </Typography>
+      </Box>
+      <Fab
+        color="primary"
+        aria-label="add task"
+        sx={{
+          position: "fixed",
+          bottom: { xs: 16, sm: 32 },
+          right: { xs: 16, sm: 32 },
+          zIndex: 1000,
+          width: 64,
+          height: 64,
+          "& .MuiSvgIcon-root": {
+            fontSize: "2rem",
           },
-        });
+        }}
+        onClick={() => {
+          setShowForm(true);
+          setEditId(null);
+          reset({
+            title: "",
+            description: "",
+            dueDate: getTodayISO(),
+            priority: "",
+            category: "",
+          });
+        }}
+      >
+        <AddIcon />
+      </Fab>
+      <TaskFormDialog
+        open={showForm || editId !== null}
+        onClose={() => {
+          setEditId(null);
+          setShowForm(false);
+          reset();
+        }}
+        control={control}
+        errors={errors}
+        handleSubmit={handleSubmit(onSubmit)}
+        editId={editId}
+        onComplete={() => {
+          // Mark as complete and update, using current form values as-is
+          const values = control._formValues;
+          updateTask.mutate(
+            {
+              id: editId,
+              ...values,
+              completed: true,
+            },
+            {
+              onSuccess: () => {
+                setEditId(null);
+                setShowForm(false);
+                reset();
+              },
+            }
+          );
+        }}
+      />
+      <Box sx={{ mt: 2 }}>
+        <FilterBar
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          startDate={startDate}
+          setStartDate={setStartDate}
+          endDate={endDate}
+          setEndDate={setEndDate}
+          onClear={() => {
+            setSortBy("priority");
+            setStartDate("");
+            setEndDate("");
           }}
         />
-        <Box sx={{ mt: 2 }}>
-          <FilterBar
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
-            onClear={() => {
-              setSortBy('priority');
-              setStartDate('');
-              setEndDate('');
+
+        <TaskTable
+          tasks={filteredTasks}
+          isLoading={isLoading}
+          error={error}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onToggleComplete={handleToggleComplete}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          totalCount={totalCount}
+          totalPages={totalPages}
+          onPageChange={(e, newPage) => {
+            // Prevent going past last page
+            if (newPage < totalPages) setPage(newPage);
+          }}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(parseInt(e.target.value, 10));
+            setPage(0);
+          }}
+          isFiltered={!!(startDate || endDate || sortBy !== "priority")}
+          onAddTask={() => {
+            setEditId(null);
+            setShowForm(true);
+            reset({
+              title: "",
+              description: "",
+              dueDate: getTodayISO(),
+              priority: "",
+              category: "",
+            });
+          }}
+        />
+        <Box sx={{ mt: 3 }}>
+          <TaskCalendar
+            tasks={filteredTasks}
+            onEventClick={(task) => {
+              eventClickedRef.current = true;
+              handleEdit(task);
+            }}
+            onDateClick={(date) => {
+              if (eventClickedRef.current) {
+                eventClickedRef.current = false;
+                return;
+              }
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const clicked = new Date(date.getTime());
+              clicked.setHours(0, 0, 0, 0);
+              if (clicked.getTime() < today.getTime()) return;
+              const localDate = new Date(
+                date.getTime() - date.getTimezoneOffset() * 60000
+              )
+                .toISOString()
+                .slice(0, 10);
+              setShowForm(true);
+              setEditId(null);
+              reset({
+                title: "",
+                description: "",
+                dueDate: localDate,
+                priority: "",
+                category: "",
+              });
             }}
           />
-          {/* Task Table */}
-          <TableContainer component={Paper}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Complete</TableCell>
-                  <TableCell>Title</TableCell>
-                  <TableCell>Due Date</TableCell>
-                  <TableCell>Priority</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <CircularProgress />
-                    </TableCell>
-                  </TableRow>
-                ) : error ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <Typography color="error">Failed to load tasks</Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : filteredTasks && filteredTasks.length > 0 ? (
-                  filteredTasks.map(task => (
-                    <TableRow key={task.id} hover style={{ cursor: 'pointer' }} onClick={e => {
-                      if (
-                        (e.target.closest('button')) ||
-                        (e.target.closest('input[type="checkbox"]'))
-                      )
-                        return;
-                      handleEdit(task);
-                    }}>
-                      <TableCell>
-                        <Checkbox checked={!!task.completed} onChange={() => handleToggleComplete(task)} color="success" />
-                      </TableCell>
-                      <TableCell>
-                        <span style={task.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{task.title}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span style={task.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{task.dueDate ? task.dueDate.slice(0, 10) : ''}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span style={task.completed ? { textDecoration: 'line-through', color: '#888' } : {}}>{task.priority}</span>
-                      </TableCell>
-                      <TableCell>
-                        {task.category ? (
-                          <CategoryChips categories={[task.category]} completed={task.completed} />
-                        ) : null}
-                      </TableCell>
-                      <TableCell align="right">
-                        <IconButton onClick={() => handleEdit(task)} color="primary">
-                          <EditIcon />
-                        </IconButton>
-                        <IconButton onClick={() => handleDelete(task.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <Typography>No tasks found.</Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <TablePagination
-              component="div"
-              count={totalCount}
-              page={page}
-              onPageChange={(e, newPage) => {
-                // Prevent going past last page
-                if (newPage < totalPages) setPage(newPage);
-              }}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={e => {
-                setRowsPerPage(parseInt(e.target.value, 10));
-                setPage(0);
-              }}
-              rowsPerPageOptions={[5, 10, 25, 50]}
-              nextIconButtonProps={{ disabled: page >= totalPages - 1 }}
-            />
-          </TableContainer>
-          <Box sx={{ mt: 3 }}>
-            <TaskCalendar
-              tasks={filteredTasks}
-              onEventClick={task => {
-                eventClickedRef.current = true;
-                handleEdit(task);
-              }}
-              onDateClick={date => {
-                if (eventClickedRef.current) {
-                  eventClickedRef.current = false;
-                  return;
-                }
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const clicked = new Date(date.getTime());
-                clicked.setHours(0, 0, 0, 0);
-                if (clicked.getTime() < today.getTime()) return;
-                const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-                  .toISOString()
-                  .slice(0, 10);
-                setShowForm(true);
-                setEditId(null);
-                reset({
-                  title: '',
-                  description: '',
-                  dueDate: localDate,
-                  priority: '',
-                  category: '',
-                });
-              }}
-            />
-          </Box>
         </Box>
-      </Container>
-    </ThemeProvider>
+      </Box>
+
+      <SnackbarAlert
+        open={snackbar.open}
+        onClose={handleCloseSnackbar}
+        severity={snackbar.severity}
+        message={snackbar.message}
+      />
+    </Container>
   );
 }
 
