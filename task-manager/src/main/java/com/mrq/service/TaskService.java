@@ -31,6 +31,7 @@ import java.util.stream.Stream;
 public class TaskService {
     private final TaskRepository taskRepository;
     private final ScheduledExecutorService scheduler;
+    private final TaskMapper taskMapper;
 
     private static final Map<String, Comparator<TaskDTO>> COMPARATORS;
 
@@ -43,7 +44,7 @@ public class TaskService {
 
     public TaskDTO getTask(Long id) {
         return taskRepository.findById(id)
-                .map(TaskMapper.INSTANCE::map)
+                .map(taskMapper::map)
                 .orElseThrow(() -> new TaskNotFoundException(id));
     }
 
@@ -55,7 +56,7 @@ public class TaskService {
             comparator = comparator.reversed();
         }
         Stream<TaskDTO> stream = taskRepository.findAll().stream()
-                .map(TaskMapper.INSTANCE::map)
+                .map(taskMapper::map)
                 .filter(t -> (startDate == null || !t.getDueDate().isBefore(startDate)))
                 .filter(t -> (endDate == null || !t.getDueDate().isAfter(endDate)));
         List<TaskDTO> sorted = stream.sorted(comparator).collect(Collectors.toList());
@@ -76,14 +77,14 @@ public class TaskService {
         existing.setCategory(task.getCategory());
         existing.setCompleted(task.isCompleted());
         TaskEntity saved = taskRepository.save(existing);
-        return TaskMapper.INSTANCE.map(saved);
+        return taskMapper.map(saved);
     }
 
     @Transactional
     public TaskDTO createTask(TaskDTO dto) {
-        TaskEntity taskEntity = TaskMapper.INSTANCE.mapEntity(dto);
+        TaskEntity taskEntity = taskMapper.mapEntity(dto);
         taskEntity = taskRepository.save(taskEntity);
-        return TaskMapper.INSTANCE.map(taskEntity);
+        return taskMapper.map(taskEntity);
     }
 
     public void deleteTask(Long id) {

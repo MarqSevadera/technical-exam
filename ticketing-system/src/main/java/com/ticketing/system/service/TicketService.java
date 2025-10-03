@@ -3,7 +3,6 @@ package com.ticketing.system.service;
 import com.ticketing.system.repository.TicketRepository;
 import com.ticketing.system.repository.model.Status;
 import com.ticketing.system.repository.model.TicketEntity;
-import com.ticketing.system.service.exception.InvalidStatusTransitionException;
 import com.ticketing.system.service.exception.TicketNotFoundException;
 import com.ticketing.system.service.mapper.TicketMapper;
 import com.ticketing.system.web.model.TicketDTO;
@@ -31,6 +30,7 @@ import java.util.stream.Stream;
 public class TicketService {
     private final TicketRepository ticketRepository;
     private final ExecutorService ticketProcessingPool;
+    private final TicketMapper ticketMapper;
 
     private static final Map<String, Comparator<TicketDTO>> COMPARATORS;
 
@@ -42,7 +42,7 @@ public class TicketService {
 
     public TicketDTO getTicket(Long id) {
         return ticketRepository.findById(id)
-                .map(TicketMapper.INSTANCE::map)
+                .map(ticketMapper::map)
                 .orElseThrow(() -> new TicketNotFoundException(id));
     }
 
@@ -52,7 +52,7 @@ public class TicketService {
             comparator = comparator.reversed();
         }
         Stream<TicketDTO> stream = ticketRepository.findAll().stream()
-                .map(TicketMapper.INSTANCE::map)
+                .map(ticketMapper::map)
                 .filter(t -> (startDate == null || !t.getDueDate().isBefore(startDate)))
                 .filter(t -> (endDate == null || !t.getDueDate().isAfter(endDate)));
         List<TicketDTO> sorted = stream.sorted(comparator).collect(Collectors.toList());
@@ -98,19 +98,19 @@ public class TicketService {
             submitTicketForProcessing(saved.getId(), saved.getPriority());
         }
 
-        return TicketMapper.INSTANCE.map(saved);
+        return ticketMapper.map(saved);
     }
 
     @Transactional
     public TicketDTO createTicket(TicketDTO dto) {
-        TicketEntity ticketEntity = TicketMapper.INSTANCE.mapEntity(dto);
+        TicketEntity ticketEntity = ticketMapper.mapEntity(dto);
         ticketEntity.setStatus(Status.OPEN); // Always set status to OPEN on creation
         ticketEntity = ticketRepository.save(ticketEntity);
 
         // Submit to processing pool with priority
         submitTicketForProcessing(ticketEntity.getId(), ticketEntity.getPriority());
 
-        return TicketMapper.INSTANCE.map(ticketEntity);
+        return ticketMapper.map(ticketEntity);
     }
 
     /**
